@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON to CSV Converter</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .code-area {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: #a1a1a1;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-2">
+                🔄 JSON to CSV Converter
+            </h1>
+            <p class="text-gray-600 text-lg">
+                Transform your JSON data into CSV format instantly
+            </p>
+        </header>
+
+        <!-- Main Container -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
+            <!-- Input Section -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-3">
+                    <label class="text-lg font-semibold text-gray-700 flex items-center gap-2">
+                        <span class="text-2xl">📥</span> JSON Input
+                    </label>
+                    <div class="flex gap-2">
+                        <button onclick="loadSample()" class="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg font-medium transition-colors text-sm">
+                            Load Sample
+                        </button>
+                        <button onclick="clearInput()" class="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg font-medium transition-colors text-sm">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+                <textarea 
+                    id="jsonInput" 
+                    class="w-full h-64 p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all code-area scrollbar-thin resize-none"
+                    placeholder='{"name": "John Doe", "email": "john@example.com", "age": 30}'
+                ></textarea>
+                <div id="jsonError" class="mt-2 text-red-600 text-sm font-medium hidden">
+                    ❌ Invalid JSON. Please check your input.
+                </div>
+            </div>
+
+            <!-- Convert Button -->
+            <div class="mb-6">
+                <button 
+                    onclick="convertJsonToCsv()" 
+                    class="w-full md:w-auto px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all"
+                >
+                    🔄 Convert to CSV
+                </button>
+            </div>
+
+            <!-- Output Section -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-3">
+                    <label class="text-lg font-semibold text-gray-700 flex items-center gap-2">
+                        <span class="text-2xl">📤</span> CSV Output
+                    </label>
+                    <span id="recordCount" class="text-sm text-gray-500">0 records</span>
+                </div>
+                <textarea 
+                    id="csvOutput" 
+                    class="w-full h-64 p-4 border-2 border-gray-200 rounded-xl bg-gray-50 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition-all code-area scrollbar-thin resize-none"
+                    readonly
+                    placeholder="CSV output will appear here..."
+                ></textarea>
+            </div>
+
+            <!-- Download Button -->
+            <div class="flex flex-col md:flex-row gap-4">
+                <button 
+                    onclick="downloadCsv()" 
+                    class="flex-1 px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                    id="downloadBtn"
+                    disabled
+                >
+                    <span>⬇️</span> Download CSV File
+                </button>
+                <button 
+                    onclick="copyToClipboard()" 
+                    class="px-8 py-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-lg rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
+                    id="copyBtn"
+                    disabled
+                >
+                    <span>📋</span> Copy to Clipboard
+                </button>
+            </div>
+
+            <!-- Status Message -->
+            <div id="statusMessage" class="mt-4 p-4 rounded-xl hidden"></div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="mt-8 grid md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl p-6 shadow-md">
+                <div class="text-3xl mb-3">🚀</div>
+                <h3 class="font-bold text-gray-800 mb-2">Instant Conversion</h3>
+                <p class="text-gray-600 text-sm">Convert JSON to CSV in milliseconds with no server processing</p>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-md">
+                <div class="text-3xl mb-3">🔒</div>
+                <h3 class="font-bold text-gray-800 mb-2">Privacy First</h3>
+                <p class="text-gray-600 text-sm">All data stays in your browser - nothing is uploaded anywhere</p>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-md">
+                <div class="text-3xl mb-3">📊</div>
+                <h3 class="font-bold text-gray-800 mb-2">Smart Parsing</h3>
+                <p class="text-gray-600 text-sm">Automatically handles nested objects and arrays</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let convertedCsv = '';
+
+        // Sample JSON for testing
+        function loadSample() {
+            const sampleData = [
+                { "name": "John Doe", "email": "john@example.com", "age": 30, "city": "New York", "active": true },
+                { "name": "Jane Smith", "email": "jane@example.com", "age": 25, "city": "Los Angeles", "active": true },
+                { "name": "Bob Johnson", "email": "bob@example.com", "age": 35, "city": "Chicago", "active": false },
+                { "name": "Alice Williams", "email": "alice@example.com", "age": 28, "city": "Houston", "active": true },
+                { "name": "Charlie Brown", "email": "charlie@example.com", "age": 42, "city": "Phoenix", "active": false }
+            ];
+            document.getElementById('jsonInput').value = JSON.stringify(sampleData, null, 2);
+            hideError();
+            hideStatus();
+        }
+
+        // Clear input
+        function clearInput() {
+            document.getElementById('jsonInput').value = '';
+            document.getElementById('csvOutput').value = '';
+            convertedCsv = '';
+            document.getElementById('recordCount').textContent = '0 records';
+            document.getElementById('downloadBtn').disabled = true;
+            document.getElementById('copyBtn').disabled = true;
+            hideError();
+            hideStatus();
+        }
+
+        // Hide error message
+        function hideError() {
+            document.getElementById('jsonError').classList.add('hidden');
+        }
+
+        // Hide status message
+        function hideStatus() {
+            document.getElementById('statusMessage').classList.add('hidden');
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.className = 'mt-4 p-4 rounded-xl ' + (type === 'success' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800');
+            statusEl.classList.remove('hidden');
+        }
+
+        // Escape CSV value
+        function escapeCsvValue(value) {
+            if (value === null || value === undefined) {
+                return '';
+            }
+            let str = String(value);
+            // If contains comma, quote, or newline, wrap in quotes and escape quotes
+            if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+                str = '"' + str.replace(/"/g, '""') + '"';
+            }
+            return str;
+        }
+
+        // Flatten nested object
+        function flattenObject(obj, prefix = '') {
+            const result = {};
+            for (const key in obj) {
+                if (Object.prototype.hasOwnProperty.call(obj, key)) {
+                    const value = obj[key];
+                    const newKey = prefix ? prefix + '.' + key : key;
+                    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+                        Object.assign(result, flattenObject(value, newKey));
+                    } else {
+                        result[newKey] = value;
+                    }
+                }
+            }
+            return result;
+        }
+
+        // Convert JSON to CSV
+        function convertJsonToCsv() {
+            hideError();
+            hideStatus();
+
+            const jsonInput = document.getElementById('jsonInput').value.trim();
+            
+            if (!jsonInput) {
+                showStatus('Please enter some JSON data first.', 'error');
+                return;
+            }
+
+            let jsonData;
+            try {
+                jsonData = JSON.parse(jsonInput);
+            } catch (e) {
+                document.getElementById('jsonError').classList.remove('hidden');
+                showStatus('Invalid JSON format. ' + e.message, 'error');
+                return;
+            }
+
+            // Handle single object - wrap in array
+            if (!Array.isArray(jsonData)) {
+                if (typeof jsonData === 'object' && jsonData !== null) {
+                    jsonData = [jsonData];
+                } else {
+                    showStatus('JSON must be an object or array of objects.', 'error');
+                    return;
+                }
+            }
+
+            if (jsonData.length === 0) {
+                showStatus('Empty JSON array. Please add some data.', 'error');
+                return;
+            }
+
+            // Flatten all objects and collect all keys
+            const flattenedData = jsonData.map(item => flattenObject(item));
+            const allKeys = new Set();
+            flattenedData.forEach(item => {
+                Object.keys(item).forEach(key => allKeys.add(key));
+            });
+            const headers = Array.from(allKeys).sort();
+
+            // Build CSV
+            const csvRows = [];
+            
+            // Header row
+            csvRows.push(headers.map(escapeCsvValue).join(','));
+
+            // Data rows
+            flattenedData.forEach(item => {
+                const row = headers.map(header => escapeCsvValue(item[header] ?? ''));
+                csvRows.push(row.join(','));
+            });
+
+            convertedCsv = csvRows.join('\n');
+            document.getElementById('csvOutput').value = convertedCsv;
+            document.getElementById('recordCount').textContent = jsonData.length + ' records';
+            document.getElementById('downloadBtn').disabled = false;
+            document.getElementById('copyBtn').disabled = false;
+
+            showStatus('Successfully converted ' + jsonData.length + ' records to CSV!', 'success');
+        }
+
+        // Download CSV file
+        function downloadCsv() {
+            if (!convertedCsv) {
+                showStatus('No CSV data to download. Please convert JSON first.', 'error');
+                return;
+            }
+
+            // Create Blob with UTF-8 BOM for Excel compatibility
+            const blob = new Blob(['\uFEFF' + convertedCsv], { type: 'text/csv;charset=utf-8;' });
+            
+            // Create download link
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'converted_data.csv');
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showStatus('CSV file downloaded successfully!', 'success');
+        }
+
+        // Copy to clipboard
+        function copyToClipboard() {
+            if (!convertedCsv) {
+                showStatus('No CSV data to copy. Please convert JSON first.', 'error');
+                return;
+            }
+
+            navigator.clipboard.writeText(convertedCsv).then(() => {
+                showStatus('CSV copied to clipboard!', 'success');
+            }).catch(err => {
+                showStatus('Failed to copy: ' + err.message, 'error');
+            });
+        }
+
+        // Real-time JSON validation on input
+        document.getElementById('jsonInput').addEventListener('input', function() {
+            const jsonInput = this.value.trim();
+            if (jsonInput) {
+                try {
+                    JSON.parse(jsonInput);
+                    hideError();
+                } catch (e) {
+                    document.getElementById('jsonError').classList.remove('hidden');
+                }
+            } else {
+                hideError();
+            }
+        });
+
+        // Keyboard shortcut: Ctrl+Enter to convert
+        document.getElementById('jsonInput').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                convertJsonToCsv();
+            }
+        });
+    </script>
+</body>
+</html>
